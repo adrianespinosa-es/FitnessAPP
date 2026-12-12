@@ -1,54 +1,60 @@
-
 package com.adrian.fitnessapp.screens
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import com.adrian.fitnessapp.data.UserProfile
-import com.adrian.fitnessapp.data.PesRegistre
-import com.adrian.fitnessapp.utils.CalculIMC
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.adrian.fitnessapp.data.PesRegistre
+import com.adrian.fitnessapp.data.UserProfile
+import com.adrian.fitnessapp.utils.CalculadoraIMC
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
 @Composable
 fun WeightTrackingScreen(
-    perfil: UserProfile,
-    onTornar: () -> Unit
+    pesInicial: Double,
+    pesObjectiu: Double,
+    alcadaCm: Int,
+    onTornar: () -> Unit = {}
 ) {
-    var pesActual by remember {
-        mutableDoubleStateOf(perfil.pes)
-    }
-
-    var pesNou by remember {
-        mutableStateOf("")
-    }
+    var pesActual by remember { mutableDoubleStateOf(pesInicial) }
+    var pesNou by remember { mutableStateOf("") }
 
     val historialPesos = remember {
-        mutableStateListOf(
-            PesRegistre(perfil.pes)
-        )
+        mutableStateListOf(PesRegistre(pesInicial))
     }
 
-    val calculIMC = remember {
-        CalculIMC()
-    }
-
-    val imc = calculIMC.calcularIMC(
-        pesActual,
-        perfil.alcada
-    )
+    val imc = CalculadoraIMC.calcularIMC(pesActual, alcadaCm)
 
     Column(
         modifier = Modifier
@@ -57,7 +63,6 @@ fun WeightTrackingScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-
         Text(
             text = "Seguiment del pes",
             style = MaterialTheme.typography.headlineMedium
@@ -74,7 +79,6 @@ fun WeightTrackingScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-
             Card(modifier = Modifier.weight(1f)) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text("Pes actual")
@@ -89,7 +93,7 @@ fun WeightTrackingScreen(
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text("Pes objectiu")
                     Text(
-                        text = "%.1f kg".format(perfil.objectiuPes),
+                        text = "%.1f kg".format(pesObjectiu),
                         style = MaterialTheme.typography.titleLarge
                     )
                 }
@@ -99,7 +103,7 @@ fun WeightTrackingScreen(
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text("IMC")
                     Text(
-                        text = "%.1f".format(imc),
+                        text = "$imc ",
                         style = MaterialTheme.typography.titleLarge
                     )
                 }
@@ -131,11 +135,7 @@ fun WeightTrackingScreen(
 
                 if (pesConvertit != null && pesConvertit > 0) {
                     pesActual = pesConvertit
-
-                    historialPesos.add(
-                        PesRegistre(pesConvertit)
-                    )
-
+                    historialPesos.add(PesRegistre(pesConvertit))
                     pesNou = ""
                 }
             },
@@ -149,7 +149,6 @@ fun WeightTrackingScreen(
             text = "Últims registres",
             style = MaterialTheme.typography.titleMedium
         )
-        // Gràfica de l'evolució del pes
         Text(
             text = "Evolució del pes",
             style = MaterialTheme.typography.titleMedium
@@ -157,11 +156,10 @@ fun WeightTrackingScreen(
 
         GraficaPes(
             historialPesos = historialPesos,
-            pesObjectiu = perfil.objectiuPes
+            pesObjectiu = pesObjectiu
         )
 
         historialPesos.reversed().forEach { registre ->
-
             Card(
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -171,9 +169,7 @@ fun WeightTrackingScreen(
                         .padding(16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-
                     Text(mostrarData(registre.data))
-
                     Text("%.1f kg".format(registre.pes))
                 }
             }
@@ -181,12 +177,24 @@ fun WeightTrackingScreen(
     }
 }
 
+@Composable
+fun WeightTrackingScreen(
+    perfil: UserProfile,
+    onTornar: () -> Unit
+) {
+    WeightTrackingScreen(
+        pesInicial = perfil.pes,
+        pesObjectiu = perfil.objectiuPes,
+        alcadaCm = perfil.alcada,
+        onTornar = onTornar
+    )
+}
+
 private fun mostrarData(data: Long): String {
     val format = SimpleDateFormat(
         "dd/MM/yyyy",
         Locale.getDefault()
     )
-
     return format.format(Date(data))
 }
 
@@ -195,9 +203,7 @@ private fun GraficaPes(
     historialPesos: List<PesRegistre>,
     pesObjectiu: Double
 ) {
-
     val registres = historialPesos.sortedBy { it.data }
-
     val valors = registres.map { it.pes } + pesObjectiu
 
     val minim = (valors.minOrNull() ?: 0.0) - 2
@@ -208,13 +214,11 @@ private fun GraficaPes(
             .fillMaxWidth()
             .height(240.dp)
     ) {
-
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-
             val marge = 20f
             val amplada = size.width - marge * 2
             val alcada = size.height - marge * 2
@@ -224,7 +228,6 @@ private fun GraficaPes(
                         (((pes - minim) / (maxim - minim)) * alcada).toFloat()
             }
 
-            // Línia del pes objectiu
             val yObjectiu = posicioY(pesObjectiu)
 
             drawLine(
@@ -237,18 +240,14 @@ private fun GraficaPes(
                 )
             )
 
-            // Línies de la gràfica
             if (registres.isNotEmpty()) {
-
                 val linia = Path()
 
                 registres.forEachIndexed { index, registre ->
-
                     val x = if (registres.size == 1) {
                         size.width / 2
                     } else {
-                        marge + index * amplada /
-                                (registres.size - 1)
+                        marge + index * amplada / (registres.size - 1)
                     }
 
                     val y = posicioY(registre.pes)
@@ -266,14 +265,11 @@ private fun GraficaPes(
                     style = Stroke(width = 4f)
                 )
 
-                // Punts dels registres
                 registres.forEachIndexed { index, registre ->
-
                     val x = if (registres.size == 1) {
                         size.width / 2
                     } else {
-                        marge + index * amplada /
-                                (registres.size - 1)
+                        marge + index * amplada / (registres.size - 1)
                     }
 
                     drawCircle(
